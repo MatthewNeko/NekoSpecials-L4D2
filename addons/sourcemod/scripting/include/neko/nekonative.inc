@@ -1,4 +1,4 @@
-#define PLUGIN_VERSION "7.15NS-B2"
+#define PLUGIN_VERSION "7.16NS-B2"
 
 // AdminMenu
 /**

@@ -110,6 +110,17 @@ public Action ChatListener(int client, const char[] command, int args)
 			NCvar[CSpecial_DownCount].SetInt(value);
 			PrintToChat(client, "\x05%s \x04倒地暂停人数设置为 \x03%d", NEKOTAG, value);
 		}
+		else if (N_ClientItem[client].WaitingForTgDownTime)
+		{
+			int value = GetCmdArgInt(1);
+			if (value < 1 || value > 120)
+			{
+				PrintToChat(client, "\x05%s \x04输入的倒地暂停最长时间有误，请重试 \x03范围[1 - 120]", NEKOTAG);
+				return Plugin_Continue;
+			}
+			NCvar[CSpecial_DownPauseMaxTime].SetInt(value);
+			PrintToChat(client, "\x05%s \x04倒地暂停最长时间设置为 \x03%d 秒", NEKOTAG, value);
+		}
 		else if (N_ClientItem[client].WaitingForTgCustom)
 		{
 			if (GetCmdArgInt(1) < 0 || GetCmdArgInt(1) > 32)

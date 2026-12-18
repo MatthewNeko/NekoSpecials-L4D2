@@ -72,6 +72,8 @@ public Menu SpecialMenu(int client)
         N_ClientMenu[client].N_MenuSpecialMenu.AddItem("tgpausedown", line);
         Format(line, sizeof(line), "倒地暂停人数 [%d]", NCvar[CSpecial_DownCount].IntValue);
         N_ClientMenu[client].N_MenuSpecialMenu.AddItem("tgdowncount", line);
+        Format(line, sizeof(line), "倒地暂停最长时间 [%d秒]", NCvar[CSpecial_DownPauseMaxTime].IntValue);
+        N_ClientMenu[client].N_MenuSpecialMenu.AddItem("tgdowntime", line);
 
         if (!NCvar[CSpecial_Spawn_Tank_Alive].BoolValue)
         {
@@ -327,6 +329,12 @@ public int SpecialMenuHandler(Menu menu, MenuAction action, int client, int sele
                 {
                     N_ClientItem[client].WaitingForTgDownCount = true;
                     PrintToChat(client, "\x05%s \x04请在聊天框输入倒地暂停人数 \x03范围[1 - 4]", NEKOTAG);
+                    PrintToChat(client, "\x05%s \x04输入 \x03!cancel \x04即可取消这次操作", NEKOTAG);
+                }
+                if (StrEqual(items, "tgdowntime"))
+                {
+                    N_ClientItem[client].WaitingForTgDownTime = true;
+                    PrintToChat(client, "\x05%s \x04请在聊天框输入倒地暂停最长时间 \x03范围[1 - 120]秒", NEKOTAG);
                     PrintToChat(client, "\x05%s \x04输入 \x03!cancel \x04即可取消这次操作", NEKOTAG);
                 }
                 if (StrEqual(items, "tgtankprolive"))

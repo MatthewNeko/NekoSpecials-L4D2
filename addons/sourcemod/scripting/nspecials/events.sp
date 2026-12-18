@@ -17,7 +17,7 @@ static void ScheduleSetMaxSpecialsTimer()
 public Action OnRoundStart(Handle event, const char[] name, bool dontBroadcast)
 {
     IsPlayerLeftCP = false;
-    g_DownedPauseActive = false;
+    ResetDownedPauseState();
     SetSpecialRunning(false);
     TgModeStartSet();
     SchedulePlayerLeftTimer();
@@ -69,7 +69,7 @@ public void OnPlayerDisconnect(Event hEvent, const char[] sName, bool bDontBroad
 public Action OnRoundEnd(Event hEvent, const char[] sName, bool bDontBroadcast)
 {
     IsPlayerLeftCP = false;
-    g_DownedPauseActive = false;
+    ResetDownedPauseState();
     SetSpecialRunning(false);
     if (g_hPlayerLeftTimer != null)
     {
@@ -195,6 +195,13 @@ stock bool CanRunSpecialsNormally()
     return true;
 }
 
+void ResetDownedPauseState()
+{
+    g_DownedPauseActive = false;
+    g_DownedPauseTimedOut = false;
+    g_DownedPauseStart = 0.0;
+}
+
 void UpdateDownedPause()
 {
     if (!NCvar[CSpecial_PauseOnDown].BoolValue)
@@ -202,9 +209,11 @@ void UpdateDownedPause()
         if (g_DownedPauseActive)
         {
             g_DownedPauseActive = false;
-            if (CanRunSpecialsNormally())
+            g_DownedPauseStart = 0.0;
+            if (CanRunSpecialsNormally() && !GetSpecialRunning())
                 SetSpecialRunning(true);
         }
+        g_DownedPauseTimedOut = false;
         return;
     }
 
@@ -217,19 +226,42 @@ void UpdateDownedPause()
     {
         // Only claim the pause if this feature actually stopped a running
         // spawner. Tank/round/plugin pauses remain owned by their own logic.
-        if (!g_DownedPauseActive && GetSpecialRunning() && CanRunSpecialsNormally())
+        if (!g_DownedPauseActive && !g_DownedPauseTimedOut && GetSpecialRunning() && CanRunSpecialsNormally())
+        {
             g_DownedPauseActive = true;
-        if (g_DownedPauseActive && GetSpecialRunning())
-            SetSpecialRunning(false);
+            g_DownedPauseStart = GetGameTime();
+        }
+        if (g_DownedPauseActive)
+        {
+            int maxTime = NCvar[CSpecial_DownPauseMaxTime].IntValue;
+            if (maxTime < 1)
+                maxTime = 1;
+
+            if (GetGameTime() - g_DownedPauseStart >= float(maxTime))
+            {
+                // 倒地暂停超时：强制恢复刷特，并标记本次倒地周期已经超时。
+                // 不能只把 g_DownedPauseActive 置 false：倒地人数仍压在阈值上时，
+                // 下一帧会立刻再次满足“需要暂停”的条件，结果还是永远不刷特。
+                // 必须先等倒地人数回落到阈值以下（被救起或死亡），才允许下一次暂停。
+                g_DownedPauseActive = false;
+                g_DownedPauseTimedOut = true;
+                g_DownedPauseStart = 0.0;
+                if (CanRunSpecialsNormally() && !GetSpecialRunning())
+                    SetSpecialRunning(true);
+                return;
+            }
+
+            if (GetSpecialRunning())
+                SetSpecialRunning(false);
+        }
         return;
     }
 
-    if (g_DownedPauseActive)
-    {
-        g_DownedPauseActive = false;
-        if (CanRunSpecialsNormally())
-            SetSpecialRunning(true);
-    }
+    // 倒地人数回落到阈值以下：结束本次倒地周期，下一次有人倒地重新计时。
+    bool wasPaused = g_DownedPauseActive;
+    ResetDownedPauseState();
+    if (wasPaused && CanRunSpecialsNormally() && !GetSpecialRunning())
+        SetSpecialRunning(true);
 }
 
 public Action OnPlayerIncapacitated(Event event, const char[] name, bool dontBroadcast)

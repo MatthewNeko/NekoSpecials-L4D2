@@ -118,6 +118,7 @@ public void OnPluginStart()
 
     NCvar[CSpecial_PauseOnDown]                     = AutoExecConfig_CreateConVar("Special_PauseOnDown", "0", "[0=关|1=开]达到指定倒地人数后暂停刷特", _, true, 0.0, true, 1.0);
     NCvar[CSpecial_DownCount]                       = AutoExecConfig_CreateConVar("Special_DownCount", "1", "达到多少名幸存者倒地后暂停刷特[1-4]", _, true, 1.0, true, 4.0);
+    NCvar[CSpecial_DownPauseMaxTime]                = AutoExecConfig_CreateConVar("Special_PauseOnDown_MaxTime", "20", "倒地暂停刷特最长时间[1-120秒|超时后强制恢复刷特，避免有人一直倒地导致永远不刷特]", _, true, 1.0, true, 120.0);
 
     NCvar[CGame_Difficulty]                           = FindConVar("z_difficulty");
 
@@ -188,7 +189,7 @@ public void OnMapStart()
 
 public void OnMapEnd()
 {
-    g_DownedPauseActive = false;
+    ResetDownedPauseState();
     SetSpecialRunning(false);
     IsPlayerLeftCP = false;
     if (g_hPlayerLeftTimer != null)
